@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mahsulot takliflari va yangilanishlar portali</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Mahsulot Portali</strong>
+      <span style="font-size:12px;opacity:.85;">(Foydalanuvchi: Ahadjon)</span>
+    </div>
+    <div class="tabs">
+      <button id="tab-board" class="active" onclick="showTab('board')">1. Takliflar doskasi</button>
+      <button id="tab-roadmap" onclick="showTab('roadmap')">2. Yo‘l xaritasi va Relizlar</button>
+      <button id="tab-admin" onclick="showTab('admin')">3. Jamoa / Admin</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="global-msg"></div>
+
+    <!-- 1-OYNA: TAKLIFLAR DOSKASI -->
+    <section id="view-board">
+      <div class="bar">
+        <input type="text" id="search-input" placeholder="O‘xshash g‘oyani qidirish (masalan: Qorong‘i rejim)..." oninput="renderBoard()" />
+        <select id="status-filter" onchange="renderBoard()">
+          <option value="ALL">Barcha holatlar</option>
+          <option value="Ko'rib chiqilmoqda">Ko'rib chiqilmoqda</option>
+          <option value="Rejalashtirilgan">Rejalashtirilgan</option>
+          <option value="Ishlab chiqilmoqda">Ishlab chiqilmoqda</option>
+          <option value="Chiqarilgan">Chiqarilgan</option>
+        </select>
+        <button class="btn" onclick="toggleNewForm()">+ Yangi taklif</button>
+      </div>
+
+      <!-- YANGI TAKLIF SHAKLI VA DUBLIKAT TEKSHIRUVI -->
+      <div id="new-idea-box" class="col hidden" style="margin-bottom:16px;">
+        <h3 style="margin-top:0;">Yangi taklif yozish</h3>
+        <div id="dup-warning"></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <input type="text" id="new-title" placeholder="Taklif sarlavhasi (masalan: Qorong'i rejim qo'shish)" oninput="checkLiveDuplicate()" />
+          <textarea id="new-desc" rows="2" placeholder="Taklif tavsifi (kamida 10 ta belgi)"></textarea>
+          <div>
+            <button class="btn" onclick="submitIdea()">Yuborish</button>
+            <button class="btn btn-secondary" onclick="toggleNewForm()">Bekor qilish</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ideas-list"></div>
+    </section>
+
+    <!-- 2-OYNA: OCHIQ YO'L XARITASI VA YANGILANISHLAR -->
+    <section id="view-roadmap" class="hidden">
+      <h2>Ochiq yo‘l xaritasi (Roadmap)</h2>
+      <div class="grid-3" id="roadmap-cols"></div>
+      <h2 style="margin-top:24px;">Yangilanishlar sahifasi (Changelog — Relizlar)</h2>
+      <div id="changelog-list"></div>
+    </section>
+
+    <!-- 3-OYNA: JAMOA / ADMIN BOSHQARUVI -->
+    <section id="view-admin" class="hidden">
+      <div class="grid-3">
+        <div class="col">
+          <h3 style="margin-top:0;">Takrorlarni birlashtirish (Merge)</h3>
+          <p style="font-size:13px;color:#475569;">Qoida (B02): Ikkala taklifga ham ovoz bergan foydalanuvchi ovozi faqat 1 marta sanaladi.</p>
+          <label style="font-size:13px;">Asosiy taklif:</label>
+          <select id="merge-target" style="width:100%;margin:6px 0 12px;"></select>
+          <label style="font-size:13px;">Qo‘shib yuboriladigan dublikat:</label>
+          <select id="merge-source" style="width:100%;margin:6px 0 12px;"></select>
+          <button class="btn" onclick="mergeIdeas()">Takliflarni birlashtirish</button>
+        </div>
+
+        <div class="col">
+          <h3 style="margin-top:0;">Holatni yangilash va Relizga bog‘lash</h3>
+          <label style="font-size:13px;">Taklifni tanlang:</label>
+          <select id="status-idea" style="width:100%;margin:6px 0 12px;"></select>
+          <label style="font-size:13px;">Yangi holat:</label>
+          <select id="status-new" style="width:100%;margin:6px 0 12px;">
+            <option value="Ko'rib chiqilmoqda">Ko'rib chiqilmoqda</option>
+            <option value="Rejalashtirilgan">Rejalashtirilgan</option>
+            <option value="Ishlab chiqilmoqda">Ishlab chiqilmoqda</option>
+            <option value="Chiqarilgan">Chiqarilgan</option>
+          </select>
+          <label style="font-size:13px;">Reliz versiyasi (Chiqarilgan bo‘lsa):</label>
+          <input type="text" id="release-tag" value="v1.2.0 — Qorong'i rejim va UI yangilanishi" style="width:100%;margin:6px 0 12px;" />
+          <button class="btn" onclick="updateStatusAndRelease()">Saqlash va relizga ulash</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
