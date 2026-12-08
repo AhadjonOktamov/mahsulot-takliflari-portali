@@ -1,30 +1,25 @@
-import sqlite3
+ def merge_duplicate_ideas(target_idea: dict, source_idea: dict) -> dict:
+    """
+    B02 biznes qoidasi: Ikki takroriy taklifni birlashtiradi.
+    - Taklifni o'ziga birlashtirish rad etiladi.
+    - Ikkalasiga ham ovoz bergan foydalanuvchi ovozi faqat 1 marta sanaladi.
+    """
+    if target_idea["id"] == source_idea["id"]:
+        raise ValueError("Rad etildi (B02): Taklifni o'ziga birlashtirib bo'lmaydi.")
 
-def merge_ideas(conn: sqlite3.Connection, target_id: int, source_id: int) -> dict:
-    if target_id == source_id:
-        raise ValueError("Taklifni o'ziga birlashtirib bo'lmaydi.")
+    unique_voters = sorted(list(set(target_idea["voters"] + source_idea["voters"])))
+    target_idea["voters"] = unique_voters
+    target_idea.setdefault("merged_from", []).append(source_idea["id"])
+    return target_idea
 
-    cursor = conn.cursor()
 
-    # Ikkala taklifga ovoz bergan foydalanuvchi ovozi 1 marta sanaladi (INSERT OR IGNORE)
-    cursor.execute("""
-        INSERT OR IGNORE INTO votes (idea_id, user_id)
-        SELECT ?, user_id FROM votes WHERE idea_id = ?
-    """, (target_id, source_id))
+def release_idea(idea: dict, new_status: str, release_tag: str) -> dict:
+    """
+    B03 biznes qoidasi: 'Chiqarilgan' holatiga o'tgan taklif reliz versiyasiga bog'lanishi shart.
+    """
+    if new_status == "Chiqarilgan" and not release_tag.strip():
+        raise ValueError("Rad etildi (B03): Chiqarilgan funksiya uchun reliz versiyasi kiritilishi shart.")
 
-    cursor.execute("DELETE FROM votes WHERE idea_id = ?", (source_id,))
-    cursor.execute("""
-        UPDATE ideas
-        SET status = 'Birlashtirilgan', merged_into_id = ?
-        WHERE id = ?
-    """, (target_id, source_id))
-
-    cursor.execute("SELECT COUNT(*) FROM votes WHERE idea_id = ?", (target_id,))
-    unique_votes = cursor.fetchone()[0]
-
-    conn.commit()
-    return {
-        "target_id": target_id,
-        "merged_source_id": source_id,
-        "unique_votes": unique_votes
-    }
+    idea["status"] = new_status
+    idea["release"] = release_tag.strip() if new_status == "Chiqarilgan" else None
+    return idea
