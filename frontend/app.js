@@ -53,11 +53,6 @@ function showTab(tab) {
   renderAll();
 }
 
-function toggleNewForm() {
-  document.getElementById("new-idea-box").classList.toggle("hidden");
-  document.getElementById("dup-warning").innerHTML = "";
-}
-
 function findSimilar(title) {
   const q = title.trim().toLowerCase();
   if (q.length < 4) return null;
@@ -73,10 +68,13 @@ function checkLiveDuplicate() {
   const dup = findSimilar(title);
   const box = document.getElementById("dup-warning");
   if (dup) {
-    box.innerHTML = `<div class="alert alert-error">
-      <strong>O‘xshash taklif topildi!</strong> Sabab: <em>#${dup.id} "${dup.title}"</em> (${dup.voters.length} ta ovoz) allaqachon mavjud.
-      <br/>Keyingi amal: Dublikat ochmasdan mavjud taklifga ovoz bering:
-      <button class="btn" style="margin-top:6px;padding:5px 10px;" onclick="vote(${dup.id}); toggleNewForm();">#${dup.id} ga ovoz berish</button>
+    box.innerHTML = `<div class="alert alert-error" style="margin-bottom:0;padding:10px 12px;font-size:13px;">
+      <strong>O‘xshash taklif mavjud:</strong> #${dup.id} «${dup.title}» (${dup.voters.length} ovoz).
+      <div style="margin-top:6px;">
+        <button class="btn-primary" style="padding:5px 10px;font-size:12px;" onclick="vote(${dup.id}); document.getElementById('new-title').value=''; checkLiveDuplicate();">
+          Mavjud taklifga ovoz berish
+        </button>
+      </div>
     </div>`;
   } else {
     box.innerHTML = "";
@@ -86,15 +84,22 @@ function checkLiveDuplicate() {
 function submitIdea() {
   const title = document.getElementById("new-title").value.trim();
   const desc = document.getElementById("new-desc").value.trim();
-  if (title.length < 5 || desc.length < 10) {
-    showMsg("Rad etildi: Sarlavha kamida 5 ta, tavsif kamida 10 ta belgidan iborat bo‘lishi kerak.", true);
+
+  if (title.length < 5) {
+    showMsg("Rad etildi: Taklif sarlavhasi kamida 5 ta belgidan iborat bo‘lishi kerak.", true);
     return;
   }
+  if (desc.length < 10) {
+    showMsg("Rad etildi: Izoh kamida 10 ta belgidan iborat bo‘lishi kerak.", true);
+    return;
+  }
+
   const dup = findSimilar(title);
   if (dup) {
-    showMsg(`Rad etildi: "${dup.title}" (#${dup.id}) taklifi allaqachon mavjud. Mavjud taklifga ovoz bering.`, true);
+    showMsg(`Rad etildi: «${dup.title}» (#${dup.id}) taklifi allaqachon mavjud. Mavjud taklifga ovoz bering.`, true);
     return;
   }
+
   const nextId = ideas.length ? Math.max(...ideas.map(i => i.id)) + 1 : 1;
   ideas.unshift({
     id: nextId,
@@ -105,10 +110,11 @@ function submitIdea() {
     release: null,
     mergedFrom: []
   });
+
   document.getElementById("new-title").value = "";
   document.getElementById("new-desc").value = "";
-  toggleNewForm();
-  showMsg(`Qabul qilindi: #${nextId} "${title}" doskaga qo‘shildi.`);
+  document.getElementById("dup-warning").innerHTML = "";
+  showMsg(`Qabul qilindi: #${nextId} «${title}» ro‘yxatga qo‘shildi.`);
   renderAll();
 }
 
@@ -120,7 +126,7 @@ function vote(id) {
     showMsg(`#${idea.id} taklifidan ovozingiz qaytarib olindi.`);
   } else {
     idea.voters.push(CURRENT_USER);
-    showMsg(`Qabul qilindi: #${idea.id} "${idea.title}" taklifiga ovoz berildi.`);
+    showMsg(`Qabul qilindi: #${idea.id} «${idea.title}» taklifiga ovoz berildi.`);
   }
   renderAll();
 }
@@ -128,18 +134,22 @@ function vote(id) {
 function mergeIdeas() {
   const targetId = Number(document.getElementById("merge-target").value);
   const sourceId = Number(document.getElementById("merge-source").value);
+
   if (targetId === sourceId) {
     showMsg("Rad etildi: Taklifni o‘ziga birlashtirib bo‘lmaydi. Boshqa dublikat tanlang.", true);
     return;
   }
+
   const target = ideas.find(i => i.id === targetId);
   const source = ideas.find(i => i.id === sourceId);
   const beforeCount = target.voters.length + source.voters.length;
   const uniqueVoters = Array.from(new Set([...target.voters, ...source.voters]));
+
   target.voters = uniqueVoters;
   target.mergedFrom.push(`#${source.id} (${source.title})`);
   ideas = ideas.filter(i => i.id !== sourceId);
-  showMsg(`Birlashtirildi (B02): #${source.id} → #${target.id}. Jami ${beforeCount} ta xom ovozdan ${uniqueVoters.length} ta noyob ovoz qoldi (takroriy ovoz 1 marta sanaldi).`);
+
+  showMsg(`Birlashtirildi (B02): #${source.id} → #${target.id}. Jami ${beforeCount} ta ovozdan ${uniqueVoters.length} ta noyob ovoz qoldi.`);
   renderAll();
 }
 
@@ -148,17 +158,19 @@ function updateStatusAndRelease() {
   const newStatus = document.getElementById("status-new").value;
   const rel = document.getElementById("release-tag").value.trim();
   const idea = ideas.find(i => i.id === id);
+
+  if (newStatus === "Chiqarilgan" && !rel) {
+    showMsg("Rad etildi (B03): Chiqarilgan funksiya uchun reliz versiyasini kiriting.", true);
+    return;
+  }
+
   idea.status = newStatus;
   if (newStatus === "Chiqarilgan") {
-    if (!rel) {
-      showMsg("Rad etildi (B03): Chiqarilgan funksiya uchun reliz versiyasini kiriting.", true);
-      return;
-    }
     idea.release = rel;
-    showMsg(`Yangilandi: #${idea.id} "Chiqarilgan" holatiga o‘tdi va "${rel}" reliziga bog‘landi.`);
+    showMsg(`Yangilandi: #${idea.id} «Chiqarilgan» holatiga o‘tdi va «${rel}» reliziga bog‘landi.`);
   } else {
     idea.release = null;
-    showMsg(`Yangilandi: #${idea.id} holati "${newStatus}" etib belgilandi.`);
+    showMsg(`Yangilandi: #${idea.id} holati «${newStatus}» etib belgilandi.`);
   }
   renderAll();
 }
@@ -174,53 +186,64 @@ function renderBoard() {
   const q = document.getElementById("search-input").value.toLowerCase();
   const flt = document.getElementById("status-filter").value;
   const list = document.getElementById("ideas-list");
+
   const filtered = ideas.filter(i =>
     (flt === "ALL" || i.status === flt) &&
     (i.title.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))
   );
+
+  document.getElementById("ideas-count").textContent = `Jami: ${filtered.length} ta taklif`;
+
   list.innerHTML = filtered.map(i => `
-    <div class="card">
-      <div class="vote-box ${i.voters.includes(CURRENT_USER) ? "voted" : ""}" onclick="vote(${i.id})">
-        <div>▲</div><div>${i.voters.length}</div>
+    <div class="idea-item">
+      <div class="vote-btn ${i.voters.includes(CURRENT_USER) ? "voted" : ""}" onclick="vote(${i.id})">
+        <div class="vote-arrow">▲</div>
+        <div class="vote-num">${i.voters.length}</div>
       </div>
       <div style="flex:1;">
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <strong>#${i.id} ${i.title}</strong>
+        <div class="idea-header">
+          <span class="idea-title">#${i.id} ${i.title}</span>
           <span class="badge ${badgeClass(i.status)}">${i.status}</span>
         </div>
-        <p style="margin:6px 0;font-size:14px;color:#334155;">${i.desc}</p>
-        <div class="meta">Ovoz berganlar: ${i.voters.join(", ")}
-          ${i.mergedFrom.length ? ` | Birlashtirilgan: ${i.mergedFrom.join(", ")}` : ""}
-          ${i.release ? ` | <strong>Reliz: ${i.release}</strong>` : ""}
+        <p class="idea-desc">${i.desc}</p>
+        <div class="idea-meta">
+          Ovoz berganlar: ${i.voters.join(", ")}
+          ${i.mergedFrom.length ? ` • Birlashtirilgan: ${i.mergedFrom.join(", ")}` : ""}
+          ${i.release ? ` • <strong>Reliz: ${i.release}</strong>` : ""}
         </div>
       </div>
     </div>
-  `).join("") || "<p>Mos taklif topilmadi.</p>";
+  `).join("") || "<p class='hint-text'>So‘rovingizga mos taklif topilmadi.</p>";
 }
 
 function renderRoadmap() {
-  const cols = ["Rejalashtirilgan", "Ishlab chiqilmoqda", "Chiqarilgan"];
-  document.getElementById("roadmap-cols").innerHTML = cols.map(st => {
-    const items = ideas.filter(i => i.status === st);
-    return `<div class="col">
-      <h3 style="margin-top:0;">${st} (${items.length})</h3>
-      ${items.map(i => `<div style="padding:8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:8px;">
-        <strong>#${i.id} ${i.title}</strong>
-        <div class="meta">Ovozlar: ${i.voters.length} ${i.release ? "| " + i.release : ""}</div>
-      </div>`).join("") || "<p class='meta'>Hozircha yo‘q</p>"}
+  const cols = [
+    { key: "Rejalashtirilgan", label: "Rejalashtirilganlar" },
+    { key: "Ishlab chiqilmoqda", label: "Ishlab chiqilmoqda" },
+    { key: "Chiqarilgan", label: "Chiqarilgan" }
+  ];
+
+  document.getElementById("roadmap-cols").innerHTML = cols.map(col => {
+    const items = ideas.filter(i => i.status === col.key);
+    return `<div class="roadmap-col">
+      <h3><span>${col.label}</span><span>${items.length}</span></h3>
+      ${items.map(i => `<div class="mini-card">
+        <strong style="font-size:14px;">#${i.id} ${i.title}</strong>
+        <div class="idea-meta" style="margin-top:4px;">Ovozlar: ${i.voters.length} ${i.release ? "• " + i.release : ""}</div>
+      </div>`).join("") || "<p class='hint-text'>Hozircha taklif yo‘q</p>"}
     </div>`;
   }).join("");
 
   const released = ideas.filter(i => i.status === "Chiqarilgan");
   document.getElementById("changelog-list").innerHTML = released.map(i => `
-    <div class="card">
+    <div class="idea-item" style="margin-bottom:10px;">
       <div>
         <span class="badge st-released">${i.release || "Reliz"}</span>
-        <h4 style="margin:8px 0 4px;">#${i.id} ${i.title} (${i.voters.length} ta ovoz asosida chiqarildi)</h4>
-        <p style="margin:0;font-size:14px;color:#334155;">${i.desc}</p>
+        <h4 style="margin:8px 0 4px;font-size:16px;">#${i.id} ${i.title} (${i.voters.length} ta ovoz asosida chiqarildi)</h4>
+        <p class="idea-desc" style="margin:0;">${i.desc}</p>
       </div>
     </div>
-  `).join("");
+  `).join("") || "<p class='hint-text'>Hozircha chiqarilgan relizlar yo‘q.</p>";
 }
 
 function renderAdmin() {
